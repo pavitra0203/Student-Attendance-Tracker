@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Student Attendance Tracker - Keras & TensorFlow</title>
+    <meta name="description" content="Real-time student attendance tracker using Keras and TensorFlow face recognition.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Premium Styles -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="glow-bg"></div>
+    <div class="app-container">
+        <!-- Header Section -->
+        <header class="main-header glass-card" id="headerSection">
+            <div class="brand">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h1>AttendanceTracker <span class="badge-ai">AI</span></h1>
+                    <p class="subtitle">Keras & TensorFlow Live Monitor</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="system-time" id="systemTime">
+                    <i class="fa-regular fa-clock"></i> <span id="timeString">--:--:--</span>
+                </div>
+                <button class="btn btn-danger" id="resetSessionBtn">
+                    <i class="fa-solid fa-rotate-left"></i> Reset Class
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Layout -->
+        <main class="dashboard-grid">
+            <!-- Left Side: Live Feed & Register -->
+            <section class="left-column">
+                <!-- Camera Feed Card -->
+                <div class="glass-card camera-card" id="cameraCard">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-video text-neon-blue"></i>
+                            <h2>Live Classroom Stream</h2>
+                        </div>
+                        <span class="status-badge" id="cameraStatus">
+                            <span class="status-dot pulsing"></span> Live
+                        </span>
+                    </div>
+                    <div class="video-container">
+                        <img id="videoFeed" src="{{ url_for('video_feed') }}" alt="Live Classroom Stream Feed">
+                        
+                        <!-- Dynamic Registration/Training Overlay -->
+                        <div class="overlay-notice hidden" id="statusOverlay">
+                            <div class="overlay-content">
+                                <div class="spinner" id="overlaySpinner"></div>
+                                <h3 id="overlayTitle">Capturing Face...</h3>
+                                <p id="overlayMessage">Please look directly at the webcam.</p>
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar-fill" id="overlayProgressBar"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn btn-primary btn-block" id="openRegisterModalBtn">
+                            <i class="fa-solid fa-user-plus"></i> Register New Student
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Registration Instructions Card -->
+                <div class="glass-card instructions-card" id="instructionsCard">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-circle-info text-neon-cyan"></i>
+                            <h2>System Instructions</h2>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <ol class="steps-list">
+                            <li>Click <strong>Register New Student</strong> and enter their full name.</li>
+                            <li>The camera will capture <strong>20 frames</strong> of their face (look from side-to-side slightly).</li>
+                            <li>A pre-trained <strong>MobileNetV2 (Keras)</strong> model extracts face embeddings.</li>
+                            <li>A custom Keras dense classifier trains in real-time on the new student's embeddings.</li>
+                            <li>Once complete, the system will identify them and track their attendance duration!</li>
+                        </ol>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Side: Stats & Attendance Log -->
+            <section class="right-column">
+                <!-- Stats Row -->
+                <div class="stats-row">
+                    <div class="glass-card stat-card" id="statActive">
+                        <div class="stat-icon bg-neon-green">
+                            <i class="fa-solid fa-user-check"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Active Now</span>
+                            <span class="stat-value" id="activeCount">0</span>
+                        </div>
+                    </div>
+                    <div class="glass-card stat-card" id="statTotal">
+                        <div class="stat-icon bg-neon-blue">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Present</span>
+                            <span class="stat-value" id="presentCount">0</span>
+                        </div>
+                    </div>
+                    <div class="glass-card stat-card" id="statRate">
+                        <div class="stat-icon bg-neon-purple">
+                            <i class="fa-solid fa-chart-simple"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Registered</span>
+                            <span class="stat-value" id="registeredCount">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Attendance Log Card -->
+                <div class="glass-card log-card" id="logCard">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-list-check text-neon-purple"></i>
+                            <h2>Live Attendance Journal</h2>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="attendance-table" id="attendanceTable">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Status</th>
+                                    <th>Check-in</th>
+                                    <th>Last Seen</th>
+                                    <th>Time Attended</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendanceTableBody">
+                                <tr class="empty-state">
+                                    <td colspan="5">
+                                        <div class="empty-state-content">
+                                            <i class="fa-solid fa-users-viewfinder"></i>
+                                            <p>No students detected yet in this session.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Register Student Dialog Modal -->
+    <!-- Closedby="any" handles light dismiss natively in supported browsers -->
+    <dialog id="registerDialog" closedby="any" aria-labelledby="dialogTitle">
+        <div class="dialog-header">
+            <h2 id="dialogTitle">
+                <i class="fa-solid fa-user-plus text-neon-blue"></i> Register Student
+            </h2>
+            <button class="dialog-close-btn" id="closeRegisterModalBtn" aria-label="Close dialog">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form method="dialog" id="registerForm">
+            <div class="form-group">
+                <label for="studentNameInput">Student Name</label>
+                <input type="text" id="studentNameInput" placeholder="Enter Full Name" required autocomplete="off">
+            </div>
+            <p class="form-notice">
+                <i class="fa-solid fa-camera"></i> Note: Clicking Register will capture 20 face images from the live feed. Make sure the student is clear in the camera feed.
+            </p>
+            <div class="dialog-footer">
+                <button type="button" class="btn btn-secondary" id="cancelRegisterBtn">Cancel</button>
+                <button type="submit" class="btn btn-primary">Start Capture</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
